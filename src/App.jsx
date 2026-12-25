@@ -3,7 +3,7 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { open, flash, unpin, glass, slim, move, home, call, peek, story, setIframe, whenReady } from './bus.js';
 import { startSong } from './song.js';
-import { COPY, NEWS, NUMBERED, PAGES, TRACKS } from './data.js';
+import { COPY, NUMBERED, PAGES, TRACKS } from './data.js';
 
 gsap.registerPlugin(ScrollTrigger);
 const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -52,7 +52,8 @@ function TopBar() {
         <span className="name">Notch Bar</span>
       </a>
       <button className="dl" onClick={() => document.getElementById('get').scrollIntoView({ behavior: 'smooth' })}>
-        Download for Windows
+        <span className="dl-short">Download</span>
+        <span className="dl-long">Download for Windows</span>
       </button>
     </div>
   );
@@ -77,34 +78,6 @@ function Hero() {
           </div>
           <p className="song-note">The song starts on your first click, quietly — the notch’s lyrics follow the sound.</p>
           <div className="hint"><span className="arr">↑</span>{c.hint}</div>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-/* ============================================================
-   02 — WHAT'S NEW
-   ============================================================ */
-function WhatsNew() {
-  const c = COPY.new;
-  return (
-    <section className="sec" id="new" data-story="notify">
-      <div className="container">
-        <div className="sec-head">
-          <Eyebrow>{c.label}</Eyebrow>
-          <h2>{c.h}</h2>
-          <p className="lead">{c.lead}</p>
-        </div>
-        <div className="newgrid">
-          {NEWS.map((n, i) => (
-            <article key={n.n} className={`ncard ${i === 0 ? 'wide' : ''} reveal`} onClick={() => open(n.page)}>
-              <div className="n">{n.n}</div>
-              <h3>{n.t}</h3>
-              <p>{n.d}</p>
-              <span className="ncard-cta">Open in the notch ↑</span>
-            </article>
-          ))}
         </div>
       </div>
     </section>
@@ -561,7 +534,6 @@ export default function App() {
       <TopBar />
       <main>
         <Hero />
-        <WhatsNew />
         <Numbered />
         <Pages />
         <Compare />
