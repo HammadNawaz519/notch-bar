@@ -139,7 +139,7 @@ function setPlaying(on) {
     playing = true;
     t0 = ctx.currentTime; nextBar = Math.floor(posBase / barDur); posBase = nextBar * barDur;
     master.gain.cancelScheduledValues(ctx.currentTime);
-    master.gain.linearRampToValueAtTime(0.1, ctx.currentTime + 0.5);   /* LOW volume */
+    master.gain.linearRampToValueAtTime(0.4, ctx.currentTime + 0.5);   /* audible, still gentle */
   } else {
     const p = posNow(); posBase = p; playing = false;
     master.gain.cancelScheduledValues(ctx.currentTime);

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { open, unpin, glass, slim, move, home, call, peek, story, setIframe, whenReady } from './bus.js';
+import { open, flash, unpin, glass, slim, move, home, call, peek, story, setIframe, whenReady } from './bus.js';
 import { startSong } from './song.js';
 import { COPY, NEWS, NUMBERED, PAGES, TRACKS } from './data.js';
 
@@ -419,7 +419,7 @@ function SettingsSec() {
   const [tab, setTab] = useState('Notch');
   const [flags, setFlags] = useState({});
   return (
-    <section className="sec" id="settings" data-story="sys">
+    <section className="sec settings" id="settings" data-story="sys">
       <div className="container">
         <div className="sec-head center">
           <Eyebrow>{c.label}</Eyebrow>
@@ -544,7 +544,7 @@ export default function App() {
     }
 
     /* once the island has booted, settle it on the music page (flash, never pin) */
-    whenReady(4500).then(() => open('music'));
+    whenReady(4500).then(() => flash('music'));  /* flash: opens briefly, NEVER pins */
 
     return () => {
       io.disconnect();

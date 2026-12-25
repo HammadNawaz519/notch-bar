@@ -10,6 +10,7 @@ const post = (msg) => {
 };
 
 export const open = (page) => post({ cmd: 'open', page });
+export const flash = (page) => post({ cmd: 'flash', page });
 export const story = (stage) => post({ cmd: 'story', stage });
 export const unpin = () => post({ cmd: 'unpin' });
 export const play = () => post({ cmd: 'play' });

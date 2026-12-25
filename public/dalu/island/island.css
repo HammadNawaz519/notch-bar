@@ -2262,3 +2262,19 @@ html.warming body { opacity: 0.004; }
 
 /* 통화 마이크 목록이 열려 있으면 그 위로 핀이 겹치지 않게 */
 .island[data-menu="1"] .btn-pin { opacity: 0 !important; pointer-events: none !important; transition: none !important; }
+
+/* ============================================================
+   WEBSITE ONLY (mobile) — keep the island inside the screen.
+   Widest state (560px shelf) clips at phone widths; scaling the
+   anchored island itself (not the document) keeps 50% centering
+   intact. No effect on the app itself or on ≥640px viewports. */
+@media (max-width: 640px){
+  .island{
+    position: fixed !important;
+    left: 50% !important;
+    top: 0 !important;
+    z-index: 5 !important;
+    transform: translateX(-50%) scale(min(1, calc((100vw - 24px) / 560px))) !important;
+    transform-origin: 50% 0 !important;
+  }
+}
