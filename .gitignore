@@ -1,0 +1,7 @@
+node_modules/
+dist/
+cc-skills/
+dalu-ref/
+awesome-design-md/
+.vite/
+*.log

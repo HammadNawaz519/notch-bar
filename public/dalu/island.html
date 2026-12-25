@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dalu</title>
+<link rel="stylesheet" href="island/island.css">
+</head>
+<body>
+
+<!-- 상태는 .island 의 data-s(뷰) / data-p(페이지) / data-pk(알림 종류) / data-chip / data-timer / data-pm 속성으로 결정된다 -->
+<div class="island" id="island" data-s="idle" data-p="music" data-pk="track" data-chip="0" data-timer="0" data-pm="focus">
+<div class="volpop" id="volPop">
+  <button class="vmute" id="volMute" data-i18n-title="muteTitle"><svg viewBox="0 0 24 24"><path id="volMuteIcon" d=""/></svg></button>
+  <input type="range" id="volSlider" min="0" max="100" step="1">
+  <output id="volOut">0%</output>
+</div>
+<div class="clip">   <!-- 안쪽 내용을 섬의 둥근 모서리로 자르는 틀. 귀(::before/::after)는 틀 밖(섬의 직속)이라 잘리지 않는다 -->
+
+  <!-- 리퀴드 글래스(전체): 뒤 화면을 찍은 작은 그림(.desk) 위에 가장자리를 굴절시키는 유리판(.glassbody). 평소엔 display:none -->
+  <img class="desk" id="deskImg" alt="">
+  <div class="glassbody" id="glassBody"></div>
+
+  <!-- 공유 앨범 아트: mini / peek / music / lyrics 상태 사이를 위치·크기가 변하며 이동한다 -->
+  <div class="art-box art-main" id="artMain"><div class="art-in" id="artIn"><img class="js-art" alt=""><span class="note">♪</span><span class="art-pause"><svg class="ap-pause" viewBox="0 0 24 24"><path d="M7 5h3.4v14H7zM13.6 5H17v14h-3.4z"/></svg><svg class="ap-play" viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></div></div>
+
+  <!-- IDLE: 시계 (포모도로가 돌고 있으면 타이머) -->
+  <div class="ly l-idle">
+    <div class="clock" id="clock">--<i>:</i>--</div>
+    <div class="mc-dots" hidden></div>
+    <div class="idle-timer"><div class="tchip"><div class="tring"></div><svg class="sw-ico" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span class="js-ttime">25:00</span></div></div>
+  </div>
+
+  <!-- MINI: 접힌 상태 (아트 + 실시간 가사 + 3-dot 간주 + 타이머 칩 + 이퀄라이저) -->
+  <div class="ly l-mini">
+    <div class="art-slot"></div>
+    <div class="mini-lyric-box" id="miniLyricBox">
+      <div class="mini-lyric-line" id="miniLyricLine">Cider</div>
+      <div class="cider-dots" id="miniDots">
+        <div class="dot-item" id="mDot1"><div class="dot-fill" id="mDotFill1"></div></div>
+        <div class="dot-item" id="mDot2"><div class="dot-fill" id="mDotFill2"></div></div>
+        <div class="dot-item" id="mDot3"><div class="dot-fill" id="mDotFill3"></div></div>
+      </div>
+    </div>
+    <div class="mini-call" id="miniCall"><span class="mc-ico" id="mcIco"><svg viewBox="0 0 24 24"></svg></span><span class="mc-who" id="mcWho"></span><span class="mc-time" id="mcTime"></span><span class="mc-rec" id="mcRec" hidden></span></div>
+    <div class="mini-xfer" id="miniXfer"><span class="mx-ico" id="mxIco"><svg viewBox="0 0 24 24"></svg></span><span class="mx-name" id="mxName"></span><span class="mx-meta" id="mxMeta"></span><span class="mx-bar"><i id="mxBar"></i></span></div>
+    <div class="mini-clock" id="miniClock"></div>
+    <div class="mini-bg" id="miniBg"><div class="mini-bg-line" id="miniBgLine"></div></div>
+    <div class="tchip"><div class="tring"></div><svg class="sw-ico" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span class="js-ttime">25:00</span></div>
+    <div class="bars"><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="mc-dots" hidden></div>
+  </div>
+
+  <!-- MEET: 곧 시작하는 회의의 참가 카드 -->
+  <div class="ly l-meet off" id="meetLayer">
+    <span class="mt-ic"><svg viewBox="0 0 24 24" id="mtIcon"></svg></span>
+    <span class="mt-tx"><b id="mtTitle"></b><span id="mtSub"></span></span>
+    <button class="mt-go" id="mtGo" data-i18n="meetJoin">-</button>
+    <button class="mt-x" id="mtClose" data-i18n-title="meetClose">&#10005;</button>
+  </div>
+
+  <!-- PEEK: 곡이 바뀔 때 / 시스템·기능 알림 -->
+  <div class="ly l-peek">
+    <div class="pk-track">
+      <div class="art-slot"></div>
+      <div class="pk-text">
+        <div class="pk-title js-title">-</div>
+        <div class="pk-artist js-artist"></div>
+      </div>
+    </div>
+    <div class="pk-info">
+      <div class="pk-ico" id="pkIco"></div>
+      <div class="pk-text">
+        <div class="pk-title" id="pkTitle"></div>
+        <div class="pk-artist" id="pkSub"></div>
+      </div>
+      <div class="pk-meter" id="pkMeter"><i></i></div>
+    </div>
+    <div class="pk-msg" id="peekMsg"></div>
+  </div>
+
+  <!-- PLAYER: music ↔ lyrics 는 같은 레이어 안에서 패널이 이동하고 가사가 오른쪽에서 나타난다 (data-mode) -->
+  <div class="ly l-player" id="playerLayer" data-mode="music">
+    <div class="ambient"></div>
+    <button class="a srcbtn" id="srcBtn" data-i18n-title="sourceSwitch"><svg viewBox="0 0 24 24"><path d="M7 7h11l-3-3M17 17H6l3 3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="srcName">-</span></button>
+    <button class="a volbtn" id="volBtn" data-i18n-title="volumeTitle"><svg viewBox="0 0 24 24"><path id="volIcon" d=""/></svg></button>
+    <div class="a ttl js-title">-</div>
+    <div class="a sub js-artist"></div>
+    <div class="a controls">
+      <button class="btn-ctrl mode js-shuffle" data-i18n-title="shuffle"><svg viewBox="0 0 24 24"><path class="js-shuffle-icon" d=""/></svg></button>
+      <button class="btn-ctrl js-prev" data-i18n-title="prev"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+      <button class="btn-ctrl big js-toggle" data-i18n-title="playPause"><svg viewBox="0 0 24 24"><path class="js-play-icon" d="M8 5v14l11-7z"/></svg></button>
+      <button class="btn-ctrl js-next" data-i18n-title="next"><svg viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+      <button class="btn-ctrl mode js-repeat" data-i18n-title="repeat"><svg viewBox="0 0 24 24"><path class="js-repeat-icon" d=""/></svg></button>
+      <button class="btn-ctrl lyr-toggle js-lyr-toggle" data-i18n-title="lyricsToggle"><svg viewBox="0 0 24 24" class="ic-chat"></svg></button>
+    </div>
+    <div class="prog-hit js-seek"><div class="prog"><i class="js-fill"></i></div></div>
+    <div class="times"><span class="js-elapsed">0:00</span><span class="js-remain">-0:00</span></div>
+    <div class="lyr" id="lyBox"><ol id="lyList"></ol></div>
+  </div>
+
+  <!-- POMODORO 페이지 -->
+  <div class="ly l-pomo">
+    <div class="glow glow-pomo"></div>
+    <div class="a pring-wrap"><div class="pring" id="pomoRing"></div><div class="ptime js-ptime">25:00</div></div>
+    <div class="a ttl" id="pomoMode">-</div>
+    <div class="a sub" id="pomoSub"></div>
+    <div class="a pstep stepper" id="pomoStep">
+      <button id="pomoMinus"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button>
+      <span class="val" id="pomoMin">25</span>
+      <button id="pomoPlus"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+    </div>
+    <div class="a pbtns">
+      <button class="pill primary" id="pomoStart"><svg viewBox="0 0 24 24"><path id="pomoStartIcon" d="M8 5v14l11-7z"/></svg><span id="pomoStartText">-</span></button>
+      <button class="pill icon" id="pomoReset" data-i18n-title="reset"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08A5.99 5.99 0 0 1 12 18c-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+      <button class="pill" id="pomoSwitch">-</button>
+    </div>
+  </div>
+
+  <!-- WATER 페이지 -->
+  <div class="ly l-water" id="waterLayer">
+    <div class="glow glow-water"></div>
+    <div class="wmain">
+      <div class="a wlabel" data-i18n="waterToday">-</div>
+      <div class="a wamount" id="wAmount">0</div>
+      <div class="a wbar"><i id="wBarFill"></i></div>
+      <div class="a wstatus" id="wStatus"></div>
+      <div class="a wbtns">
+        <button class="pill primary" id="wAdd"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg><span id="wAddText">250 ml</span></button>
+        <button class="pill icon" id="wSnooze"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 13.4-.8 1.3L11 13.9V7h1.5v6.1l3.7 2.3z"/></svg></button>
+        <button class="pill icon" id="wUndo" data-i18n-title="undo"><svg viewBox="0 0 24 24"><path d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"/></svg></button>
+        <button class="pill icon" id="wSettings" data-i18n-title="settings"><svg viewBox="0 0 24 24"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></button>
+      </div>
+      <div class="a chart" id="wChart"></div>
+      <div class="caxis" id="wAxis"></div>
+    </div>
+    <div class="wsettings">
+      <div class="srow" style="left:24px; top:18px"><label data-i18n="bottleSize">-</label>
+        <div class="stepper"><button data-w="bottle" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="wsBottle">250</span><button data-w="bottle" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div></div>
+      <div class="srow" style="left:24px; top:50px"><label data-i18n="dailyGoal">-</label>
+        <div class="stepper"><button data-w="goal" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="wsGoal">2.0 L</span><button data-w="goal" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div></div>
+      <div class="srow" style="left:24px; top:82px"><label data-i18n="remindEvery">-</label>
+        <div class="stepper"><button data-w="interval" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="wsInterval">60</span><button data-w="interval" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div></div>
+      <div class="srow" style="left:226px; top:18px"><label data-i18n="remindFrom">-</label>
+        <div class="stepper"><button data-w="start" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="wsStart">9</span><button data-w="start" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div></div>
+      <div class="srow" style="left:226px; top:50px"><label data-i18n="remindTo">-</label>
+        <div class="stepper"><button data-w="end" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="wsEnd">21</span><button data-w="end" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div></div>
+      <div class="srow" style="left:226px; top:82px"><label data-i18n="remindOn">-</label><button class="sw" id="wsEnabled"></button></div>
+      <div class="a" style="right:28px; top:104px"><button class="pill primary" id="wsDone" data-i18n="done">-</button></div>
+    </div>
+  </div>
+
+  <!-- SHELF 페이지 -->
+  <div class="ly l-shelf">
+    <div class="glow glow-shelf"></div>
+    <div class="a szone" id="shZone">
+      <div class="hint" id="shHint">-</div>
+      <div class="shcards" id="shCards"></div>
+    </div>
+    <div class="a szone-phone" id="shPhone"><svg viewBox="0 0 24 24"></svg><span data-i18n="shPhoneDrop">-</span></div>
+    <div class="a shtools">
+      <button class="pill icon hbtn" id="shAdd" data-i18n-title="shAdd"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+      <button class="pill hidden hbtn" id="shClear" data-i18n="shClear">-</button>
+    </div>
+  </div>
+
+  <!-- TODO 페이지 -->
+  <div class="ly l-todo" id="todoLayer">
+    <div class="glow glow-todo"></div>
+    <div class="a thead">
+      <span class="ttl" data-i18n="todoTitle">-</span><span class="cnt" id="todoCount">0/0</span>
+      <button class="pill icon hbtn" id="todoAddBtn" data-i18n-title="todoAdd"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button>
+    </div>
+    <div class="a tlist" id="todoList"></div>
+    <div class="a tempty" id="todoEmpty" data-i18n="todoEmpty">-</div>
+    <div class="a tadd">
+      <div class="row">
+        <input type="text" id="todoText" maxlength="60" data-i18n-ph="todoPlaceholder">
+        <input type="time" id="todoTime" hidden>
+        <button type="button" class="timebtn datebtn" id="todoDateBtn" data-i18n-title="todoDateHint"><svg viewBox="0 0 24 24"><path d="M17 12h-5v5h5v-5zM16 1v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2h-1V1h-2zm3 18H5V8h14v11z"/></svg><span id="todoDateTxt"></span></button>
+        <button type="button" class="timebtn" id="todoTimeBtn" data-i18n-title="todoTimeHint"><svg viewBox="0 0 24 24"><path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm4.2 13.4-.8 1.3L11 13.9V7h1.5v6.1l3.7 2.3z"/></svg><span id="todoTimeTxt"></span></button>
+      </div>
+      <div class="row" style="justify-content:flex-end">
+        <button class="pill" id="todoCancel" data-i18n="cancel">-</button>
+        <button class="pill primary" id="todoSave" data-i18n="add">-</button>
+      </div>
+      <div class="tpick" id="todoPick">
+        <div class="row mid" id="tpDateRow">
+          <div class="stepper" data-t="d"><button type="button" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val dval" id="tpD">-</span><button type="button" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div>
+        </div>
+        <div class="row mid" id="tpTimeRow">
+          <div class="stepper" data-t="h"><button type="button" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="tpH">18</span><button type="button" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div>
+          <span class="colon">:</span>
+          <div class="stepper" data-t="m"><button type="button" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="tpM">00</span><button type="button" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div>
+        </div>
+        <div class="row end">
+          <button type="button" class="pill" id="tpClear" data-i18n="todoTimeClear">-</button>
+          <button type="button" class="pill primary" id="tpOk" data-i18n="done">-</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 타이머 / 스톱워치 -->
+  <div class="ly l-timer" id="timerLayer" data-m="timer" data-run="0">
+    <div class="glow glow-timer"></div>
+    <div class="a tmmodes" id="tmModes"><i class="tmhl" id="tmHl"></i><button data-m="timer" data-i18n="timerMode">-</button><button data-m="stopwatch" data-i18n="stopwatchMode">-</button></div>
+    <div class="a tmtime" id="tmTime" data-i18n-title="tmrSetTime">05:00</div>
+    <div class="a tmadj" id="tmAdj">
+      <button class="pill" data-d="-1">−1</button><button class="pill" data-d="1">+1</button><button class="pill" data-d="5">+5</button>
+    </div>
+    <div class="a tmpick" id="tmPick">
+      <div class="row mid">
+        <div class="tkcol"><div class="stepper" data-t="h"><button type="button" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="tkH">0</span><button type="button" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div><span class="tkunit" data-i18n="unitHour">h</span></div>
+        <span class="colon">:</span>
+        <div class="tkcol"><div class="stepper" data-t="m"><button type="button" data-d="-1"><svg viewBox="0 0 24 24"><path d="M19 13H5v-2h14v2z"/></svg></button><span class="val" id="tkM">25</span><button type="button" data-d="1"><svg viewBox="0 0 24 24"><path d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg></button></div><span class="tkunit" data-i18n="unitMin">min</span></div>
+      </div>
+      <div class="row end">
+        <button type="button" class="pill" id="tkCancel" data-i18n="cancel">-</button>
+        <button type="button" class="pill primary" id="tkOk" data-i18n="done">-</button>
+      </div>
+    </div>
+    <div class="a tmlaps" id="tmLaps"><div class="lapempty" id="lapEmpty"></div><div class="laplist" id="lapList"></div></div>
+    <div class="a tmbtns">
+      <button class="pill primary" id="tmStart"><svg viewBox="0 0 24 24"><path id="tmStartIcon" d=""/></svg><span id="tmStartText">-</span></button>
+      <button class="pill icon" id="tmLap" data-i18n-title="lapTitle"><svg viewBox="0 0 24 24"><path d="M14.4 6 14 4H5v17h2v-7h5.6l.4 2h7V6z"/></svg></button>
+      <button class="pill icon" id="tmReset" data-i18n-title="reset"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+    </div>
+  </div>
+
+  <!-- 클립보드 기록 -->
+  <div class="ly l-clip" id="clipLayer">
+    <div class="a thead"><span class="ttl" data-i18n="clipTitle">-</span><span class="cnt" id="clipCount"></span><button class="pill hbtn" id="clipClear" data-i18n="clipClear">-</button></div>
+    <div class="a tlist" id="clipList"></div>
+    <div class="a tempty" id="clipEmpty"></div>
+  </div>
+
+  <!-- 일정 (캘린더) -->
+  <div class="ly l-agenda" id="agendaLayer">
+    <div class="glow glow-agenda"></div>
+    <div class="a thead"><span class="ttl" data-i18n="agendaTitle">-</span><span class="cnt" id="agendaCount"></span>
+      <div class="aseg" id="agendaSeg"><button data-v="list" data-i18n="agendaViewList">-</button><button data-v="week" data-i18n="agendaViewWeek">-</button><button data-v="month" data-i18n="agendaViewMonth">-</button></div>
+      <button class="pill icon hbtn" id="agendaRefresh" data-i18n-title="agendaRefreshTitle"><svg viewBox="0 0 24 24"><path d="M17.65 6.35A7.96 7.96 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.08A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button></div>
+    <div class="a tlist" id="agendaList"></div>
+    <div class="a tempty" id="agendaEmpty"></div>
+    <div class="a acal" id="agendaCal"><div class="agl" id="agGrid"></div><div class="agd"><div class="agdh" id="agDayHead"></div><div class="agdl" id="agDayList"></div></div></div>
+  </div>
+
+  <!-- 사용자 바로가기 -->
+  <div class="ly l-launcher" id="launcherLayer">
+    <div class="a thead"><span class="ttl" data-i18n="launcherTitle">-</span><span class="cnt" id="launcherCount"></span>
+      <button class="pill icon hbtn" id="launcherEdit" data-i18n-title="launcherEditTitle"><svg viewBox="0 0 24 24"><path d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25zM20.7 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg></button></div>
+    <div class="a lgrid" id="launcherGrid"></div>
+    <div class="a tempty" id="launcherEmpty"></div>
+  </div>
+
+  <!-- 시스템: 배터리·밝기·볼륨·Wi-Fi·블루투스·마이크 -->
+  <div class="ly l-sys" id="sysLayer">
+    <div class="a thead"><span class="ttl" data-i18n="sysTitle">-</span>
+      <span class="sysbat" id="sysBat"><svg viewBox="0 0 24 24" id="sysBatIcon"></svg><span id="sysBatTxt"></span></span></div>
+    <div class="a sysbody">
+      <div class="sysrow" id="sysRowVol"><button class="sysic" id="sysMute"><svg viewBox="0 0 24 24" id="sysMuteIcon"></svg></button><input type="range" id="sysVol" min="0" max="100" step="1"><output id="sysVolOut">0%</output></div>
+      <div class="sysrow" id="sysRowBri"><span class="sysic" id="sysBriIcon"><svg viewBox="0 0 24 24"></svg></span><input type="range" id="sysBri" min="0" max="100" step="1"><output id="sysBriOut">0%</output></div>
+      <button class="sysrow scr-row" id="sysRowScr" hidden><span class="sysic" id="sysScrIcon"><svg viewBox="0 0 24 24"></svg></span><span class="nm" data-i18n="scrTitle">-</span><span class="go">&#8250;</span></button>
+      <div class="systog" id="sysTog">
+        <button class="ltile" id="sysWifi"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm"></span></button>
+        <button class="ltile" id="sysBt"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm"></span></button>
+        <button class="ltile" id="sysMic"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm"></span></button>
+      </div>
+    </div>
+    <div class="a thead spk-head" id="spkHead" hidden><button class="sysic" id="spkBack" data-i18n-title="spkBack"><svg viewBox="0 0 24 24"></svg></button><span class="ttl" id="spkTitle"></span><span class="spk-hint" id="spkHint"></span></div>
+    <div class="a spk-list" id="spkList" hidden></div>
+    <span class="a spk-more" id="spkMore" hidden><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span>
+    <div class="a scr-grid" id="scrGrid" hidden></div>
+    <div class="a spk-pw" id="spkPw" hidden><span class="spk-pwname" id="spkPwName"></span><input type="password" id="spkPwIn" autocomplete="off" spellcheck="false" data-i18n-ph="spkPassword"><button class="pill" id="spkPwGo" data-i18n="spkConnect">-</button></div>
+  </div>
+
+  <!-- 전원: 잠금·화면 끄기·절전·로그아웃·다시 시작·종료 (위험한 것은 한 번 더 눌러야 실행) -->
+  <div class="ly l-power" id="powerLayer">
+    <div class="a thead"><span class="ttl" data-i18n="powerTitle">-</span></div>
+    <div class="a pwrgrid" id="pwrGrid">
+      <button class="ltile danger" data-k="shutdown"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm" data-i18n="pwrShutdown">-</span></button>
+      <button class="ltile danger" data-k="restart"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm" data-i18n="pwrRestart">-</span></button>
+      <button class="ltile" data-k="sleep"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm" data-i18n="pwrSleep">-</span></button>
+      <button class="ltile" data-k="screenoff"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm" data-i18n="pwrScreenOff">-</span></button>
+      <button class="ltile" data-k="lock"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm" data-i18n="pwrLock">-</span></button>
+      <button class="ltile danger" data-k="signout"><span class="ic"><svg viewBox="0 0 24 24"></svg></span><span class="nm" data-i18n="pwrSignOut">-</span></button>
+    </div>
+  </div>
+
+  <!-- 휴대폰: 폰 앱(Dalu Link)으로 폰의 배터리·부재중과 벨소리 모드·방해 금지·폰 찾기 -->
+  <div class="ly l-phone" id="phoneLayer">
+    <div class="a thead"><button class="sysic ph-back" id="phBack" type="button" hidden><svg viewBox="0 0 24 24"></svg></button><span class="ttl" data-i18n="phoneTitle">-</span><span class="spk-hint ph-info" id="phInfo"><span class="ph-batt" id="phBatt"></span><span class="ph-miss" id="phMiss"></span></span></div>
+    <div class="a pwrgrid phgrid" id="phGrid"></div>
+    <div class="a ph-xfer" id="phXfer" hidden></div>
+    <div class="a ph-drop" id="phDrop"><svg viewBox="0 0 24 24"></svg><span data-i18n="shPhoneDrop">-</span></div>
+    <div class="a ph-sms" id="phSms" hidden>
+      <div class="sm-list" id="smList"></div>
+      <div class="sm-chat" id="smChat" hidden>
+        <div class="sm-to" id="smToRow"><input type="text" id="smTo" maxlength="40" autocomplete="off" spellcheck="false" data-i18n-ph="smTo"><div class="sm-sug" id="smSug"></div></div>
+        <div class="sm-msgs" id="smMsgs"></div>
+        <div class="sm-send"><input type="text" id="smIn" maxlength="1000" autocomplete="off" spellcheck="false" data-i18n-ph="smPh"><button class="pill" id="smGo" type="button" data-i18n="phoneSend">-</button></div>
+      </div>
+      <div class="pm-msg" id="smMsg" hidden></div>
+    </div>
+    <div class="a ph-media" id="phMedia" hidden>
+      <div class="pm-bar"><span class="pm-seg" id="pmSeg"><button type="button" data-k="all" data-i18n="pmAll">-</button><button type="button" data-k="image" data-i18n="pmImage">-</button><button type="button" data-k="video" data-i18n="pmVideo">-</button></span><button class="pill pm-copy" id="pmCopy" type="button" disabled>-</button><button class="pill pm-get" id="pmGet" type="button" disabled>-</button></div>
+      <div class="pm-grid" id="pmGrid"></div>
+      <div class="pm-msg" id="pmMsg" hidden></div>
+    </div>
+    <div class="a ph-card" id="phCard" hidden>
+      <div class="ph-card-head"><span class="ph-card-app" id="phCardApp"></span><span class="ph-card-who" id="phCardWho"></span><span class="ph-snzs" id="phSnz" hidden><button type="button" class="ph-snz" data-h="1"></button><button type="button" class="ph-snz" data-h="6"></button><button type="button" class="ph-snz" data-h="24"></button></span><button class="sysic ph-card-x ph-card-mute" id="phCardMute" type="button" data-i18n-title="phoneMuteApp" hidden><svg viewBox="0 0 24 24"></svg></button><button class="sysic ph-card-x" id="phCardX" type="button" data-i18n-title="phoneDismiss"><svg viewBox="0 0 24 24"></svg></button></div>
+      <div class="ph-card-body" id="phCardBody"></div>
+      <div class="ph-card-reply"><input type="text" id="phCardIn" maxlength="500" autocomplete="off" spellcheck="false" data-i18n-ph="phoneReplyPh"><button class="pill" id="phCardSend" type="button" data-i18n="phoneSend">-</button></div>
+      <div class="ph-card-acts" id="phCardActs" hidden></div>
+    </div>
+    <div class="a ph-call" id="phCall" hidden>
+      <div class="ph-call-head"><span class="ph-call-st" id="phCallSt"></span><span class="ph-call-who" id="phCallWho"></span></div>
+      <div class="ph-call-numrow"><div class="ph-call-num" id="phCallNum"></div><div class="ph-call-typed" id="phTyped" role="status" hidden></div></div>
+      <div class="ph-call-btns"><button class="pill ph-ans" id="phAns" type="button" data-i18n="phoneAnswer">-</button><button class="pill ph-ctl ph-ico" id="phMute" type="button" hidden><span class="ic"></span><span class="lbl" data-i18n="phoneMute">-</span></button><button class="pill ph-ctl ph-ico" id="phKeyBtn" type="button" hidden><span class="ic"></span><span class="lbl" data-i18n="phoneKeypad">-</span></button><button class="pill ph-ctl ph-ico" id="phSpk" type="button" hidden><span class="ic"></span><span class="lbl" data-i18n="phoneSpeaker">-</span></button><button class="pill ph-ctl ph-ico" id="phRec" type="button" hidden><span class="ic"></span><span class="lbl" data-i18n="phoneRecord">-</span></button><button class="pill ph-end" id="phEnd" type="button">-</button></div>
+      <div class="ph-keys" id="phKeys" hidden></div>
+    </div>
+    <div class="a ph-dial" id="phDial" hidden>
+      <div class="ph-dial-row"><input type="text" id="phDialIn" maxlength="40" autocomplete="off" spellcheck="false" inputmode="tel" data-i18n-ph="phoneDialPh"><button class="pill" id="phDialGo" type="button" data-i18n="phoneDialGo">-</button><button class="sysic ph-card-x" id="phDialX" type="button" data-i18n-title="phoneDismiss"><svg viewBox="0 0 24 24"></svg></button></div>
+      <div class="ph-dial-list" id="phDialList"></div>
+    </div>
+    <div class="a ph-msg" id="phMsg" hidden><span id="phMsgTx"></span><button class="pill" id="phOpen" type="button" data-i18n="phoneConnect">-</button></div>
+  </div>
+
+  <!-- 성능: CPU · 메모리 · 네트워크 -->
+  <div class="ly l-perf" id="perfLayer">
+    <div class="a thead"><span class="ttl" data-i18n="perfTitle">-</span></div>
+    <div class="a pfgrid" id="pfGrid">
+      <div class="pfcol" data-m="cpu"><span class="pfl" data-i18n="perfCpu">-</span><b class="pfv" id="pfCpu">--</b><svg class="pfspark" id="pfCpuGraph" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="a" d=""/><path class="l" d=""/></svg><span class="pfs" id="pfCpuSub">&nbsp;</span></div>
+      <div class="pfcol" data-m="gpu" id="pfGpuCol" hidden><span class="pfl" data-i18n="perfGpu">-</span><b class="pfv" id="pfGpu">--</b><svg class="pfspark" id="pfGpuGraph" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="a" d=""/><path class="l" d=""/></svg><span class="pfs" id="pfGpuSub">&nbsp;</span></div>
+      <div class="pfcol" data-m="mem"><span class="pfl" data-i18n="perfMem">-</span><b class="pfv" id="pfMem">--</b><svg class="pfspark" id="pfMemGraph" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="a" d=""/><path class="l" d=""/></svg><span class="pfs" id="pfMemSub">&nbsp;</span></div>
+      <div class="pfcol" data-m="net"><span class="pfl" data-i18n="perfNet">-</span><b class="pfv" id="pfNet">--</b><svg class="pfspark" id="pfNetGraph" viewBox="0 0 100 24" preserveAspectRatio="none"><path class="a" d=""/><path class="l" d=""/></svg><span class="pfs" id="pfNetSub">&nbsp;</span></div>
+    </div>
+  </div>
+
+  <!-- 날씨: 현재 날씨 + 3일 예보 (설정에서 켜고 도시를 고른 경우만) -->
+  <div class="ly l-weather" id="weatherLayer">
+    <div class="a thead"><span class="ttl" id="wxCity">-</span><span class="cnt" id="wxUpd"></span>
+      <button class="pill icon hbtn" id="wxRefresh" data-i18n-title="wxRefresh"><svg viewBox="0 0 24 24" id="wxRefreshIc"></svg></button></div>
+    <div class="a wxbody" id="wxBody">
+      <div class="wxnow"><span class="wxic"><svg viewBox="0 0 24 24" id="wxIc"></svg></span><b class="wxtemp" id="wxTemp">--</b>
+        <div class="wxmeta"><span id="wxCond"></span><span id="wxFeels"></span><span id="wxHiLo"></span><span id="wxAir"></span></div></div>
+      <div class="wxdays" id="wxDays"></div>
+    </div>
+    <div class="a wxmsg" id="wxMsg" hidden><span id="wxMsgText"></span><button class="pill" id="wxMsgBtn"></button></div>
+  </div>
+
+  <!-- 플러그인 -->
+  <div class="ly l-plugins" id="pluginsLayer">
+    <div class="glow glow-plug"></div>
+    <div class="a phero" id="plugHero"><span class="porb" id="plugOrb"></span><div class="pnm" id="plugName"></div><div class="pst" id="pluginStatus"></div></div>
+    <div class="a pchips" id="pluginChips"></div>
+    <div class="a pgrid" id="pluginGrid"></div>
+    <div class="a tempty" id="pluginsEmpty"></div>
+  </div>
+
+  <!-- BUDS 페이지: 이어버드 배터리(좌/우/케이스)와 소음 제어 모드 -->
+  <div class="ly l-buds" id="budsLayer">
+    <div class="glow glow-buds"></div>
+    <div class="a ttl" id="budsName">-</div>
+    <div class="a sub" id="budsSub"></div>
+    <div class="a bats" id="budsBats">
+      <div class="bat" data-pos="left"><div class="bwrap"><div class="bring"></div><b class="bval">--</b><svg class="bolt" viewBox="0 0 24 24"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8z"/></svg></div><span class="blab" data-i18n="budsLeft">L</span></div>
+      <div class="bat" data-pos="right"><div class="bwrap"><div class="bring"></div><b class="bval">--</b><svg class="bolt" viewBox="0 0 24 24"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8z"/></svg></div><span class="blab" data-i18n="budsRight">R</span></div>
+      <div class="bat" data-pos="case"><div class="bwrap"><div class="bring"></div><b class="bval">--</b><svg class="bolt" viewBox="0 0 24 24"><path d="M13.5 2L5 13.5h5.5L9.5 22 19 9.5h-5.8z"/></svg></div><span class="blab" data-i18n="budsCase">Case</span></div>
+    </div>
+    <div class="a modes" id="budsModes">
+      <i class="mode-hl" id="modeHl"></i>
+      <button class="mbtn" data-mode="0"><svg class="mic" viewBox="0 0 24 24"></svg><span data-i18n="modeOff">-</span></button>
+      <button class="mbtn" data-mode="2"><svg class="mic" viewBox="0 0 24 24"></svg><span data-i18n="modeAmbient">-</span></button>
+      <button class="mbtn" data-mode="3"><svg class="mic" viewBox="0 0 24 24"></svg><span data-i18n="modeAdaptive">-</span></button>
+      <button class="mbtn" data-mode="1"><svg class="mic" viewBox="0 0 24 24"></svg><span data-i18n="modeAnc">-</span></button>
+    </div>
+    <div class="a btlist" id="btList"></div>
+  </div>
+
+  <!-- 공통: 페이지 도트 / 핀 / 알림 -->
+  <div class="dots" id="pageDots">
+    <i data-p="music"></i><i data-p="pomo"></i><i data-p="timer"></i><i data-p="water"></i><i data-p="shelf"></i><i data-p="todo"></i><i data-p="clip" class="hidden"></i><i data-p="agenda" class="hidden"></i><i data-p="launcher"></i><i data-p="sys"></i><i data-p="power"></i><i data-p="perf"></i><i data-p="weather"></i><i data-p="phone"></i><i data-p="plugins"></i><i data-p="buds" class="hidden"></i>
+  </div>
+  <button class="upd-chip" id="updChip" type="button"><svg viewBox="0 0 24 24"><path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/></svg><span id="updChipText"></span></button>
+  <button class="btn-pin" id="btnPin" data-i18n-title="pin">
+    <svg viewBox="0 0 24 24"><path d="M16 12V4h1V2H7v2h1v8l-2 2v2h5.2v6h1.6v-6H18v-2l-2-2z"/></svg>
+  </button>
+  <div class="toast" id="toast"></div>
+  <!-- 알림 띠: 노치가 펼쳐져 있을 때 알림은 접힌 노치의 알림과 같은 모양으로 맨 위에 뜨고, 기존 내용은 그만큼 아래로 내려간다 -->
+  <div class="popbar" id="popBar" aria-live="polite"><div class="pb-cap" id="pbCap"></div>
+    <div class="pk-ico pb-ico" id="pbIco"></div>
+    <div class="pb-text"><span class="pb-title" id="pbTitle"></span><span class="pb-sub" id="pbSub"></span></div>
+    <div class="pk-meter pb-meter" id="pbMeter"><i></i></div>
+    <button class="pb-act" id="pbAct" type="button" hidden></button>          <!-- 띠 오른쪽의 단추(펼친 노치에 온 회의 알림의 '참가') -->
+  </div>
+</div>
+</div>
+
+<!-- Right Click Context Menu -->
+<div class="context-menu" id="contextMenu">
+  <div class="menu-item" id="menuHideTab" style="display:none">
+    <svg viewBox="0 0 24 24"><path d="M12 7c2.76 0 5 2.24 5 5 0 .65-.13 1.26-.36 1.83l2.92 2.92c1.51-1.26 2.7-2.89 3.43-4.75-1.73-4.39-6-7.5-11-7.5-1.4 0-2.74.25-3.98.7l2.16 2.16C10.74 7.13 11.35 7 12 7zM2 4.27l2.28 2.28.46.46A11.804 11.804 0 0 0 1 12c1.73 4.39 6 7.5 11 7.5 1.55 0 3.03-.3 4.38-.84l.42.42L19.73 22 21 20.73 3.27 3 2 4.27zM7.53 9.8l1.55 1.55c-.05.21-.08.43-.08.65 0 1.66 1.34 3 3 3 .22 0 .44-.03.65-.08l1.55 1.55c-.67.33-1.41.53-2.2.53-2.76 0-5-2.24-5-5 0-.79.2-1.53.53-2.2z"/></svg>
+    <span id="menuHideTabText">-</span>
+  </div>
+  <div class="menu-item" id="menuSound">
+    <svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02z"/></svg>
+    <span id="menuSoundText">-</span>
+  </div>
+  <div class="menu-item" id="menuSlim">
+    <svg viewBox="0 0 24 24"><path d="M4 4h16v3H4z"/><path d="M12 10v8m0 0-3-3m3 3 3-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span data-i18n="slimMode">-</span>
+  </div>
+  <div class="menu-item" id="menuClickThrough">
+    <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+    <span data-i18n="clickThrough">-</span>
+  </div>
+  <div class="menu-item" id="menuTabs">
+    <svg viewBox="0 0 24 24"><path d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>
+    <span data-i18n="menuTabs">-</span>
+  </div>
+  <div class="menu-divider"></div>
+  <div class="menu-item" id="menuSettings">
+    <svg viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="15" cy="7" r="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9" cy="17" r="2" fill="none" stroke="currentColor" stroke-width="2"/></svg>
+    <span id="menuSettingsText" data-i18n="menuSettings">설정…</span>
+  </div>
+  <div class="menu-item danger" id="menuExit">
+    <svg viewBox="0 0 24 24"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+    <span data-i18n="exit">-</span>
+  </div>
+</div>
+
+<!-- 보조 노치: 음악이 나오는 접힌 노치 옆에 따로 붙는 작은 알약 (타이머/시계) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <!-- 물방울 필터: 모양을 흐리게 번지게 한 뒤(blur) 다시 선명하게 자른다(threshold). 두 모양이 가까울 때만 '목'이 생겨 한 덩어리처럼 늘어났다 뚝 끊어진다 -->
+  <filter id="goo" x="-5%" y="-60%" width="110%" height="220%" color-interpolation-filters="sRGB">
+    <feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/>
+    <feColorMatrix in="b" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -8"/>
+  </filter>
+</defs></svg>
+<div id="slimHit"></div>
+<div class="goo" id="gooLayer"><div class="goo-in"><i class="goo-body"></i><i class="goo-neck" id="gooNeck"><img class="gimg" alt=""></i><i class="goo-bulge"><img class="gimg" alt=""></i><i class="goo-drop" id="gooDrop"><img class="gimg" alt=""></i></div></div>
+<div class="goo goo-l" id="gooLayerL"><div class="goo-in"><i class="goo-body"></i><i class="goo-neck" id="gooNeckL"><img class="gimg" alt=""></i><i class="goo-bulge"><img class="gimg" alt=""></i><i class="goo-drop" id="gooDropL"><img class="gimg" alt=""></i></div></div>
+<div class="sat-wrap" id="satWrap"><div class="sat" id="sat"><img class="sat-desk" id="satDesk" alt=""><i class="sat-skin"></i><div class="sat-in"><div class="sat-ring tring"></div><svg class="sw-ico" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span class="sat-t"></span></div></div></div>
+<div class="sat-wrap sat-wrap-l" id="satWrapL"><div class="sat" id="satL"><img class="sat-desk" id="satDeskL" alt=""><i class="sat-skin"></i><div class="sat-in"><div class="sat-ring tring"></div><svg class="sw-ico" viewBox="0 0 24 24"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9 9-4.03 9-9c0-2.12-.74-4.07-1.97-5.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg><span class="sat-t"></span></div></div></div>
+
+<script src="site_bridge.js"></script>
+<script src="island/tauri_bridge.js"></script>
+<script src="island/icons.js"></script>
+<script src="island/glass.js"></script>
+<script src="island/prefs_shared.js"></script>
+<script src="island/i18n_cjk.js"></script>
+<script src="island/app.js"></script>
+<script src="island/features.js"></script>
+<script src="island/features2.js"></script>
+<script src="island/phone.js"></script>
+<script src="island/reorder.js"></script>
+<script src="island/notchglass.js"></script>
+<script src="island/satellite.js"></script>
+<script src="island/prefs.js"></script>
+<script src="island/main.js"></script>
+</body>
+</html>
