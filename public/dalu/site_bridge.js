@@ -563,9 +563,9 @@
           flashExpand();
           break;
         case 'open':
-          /* temporary expansion — never auto-pins the notch */
+          /* user-initiated: open the page AND keep it open (pin) until they unpin */
           if (d.page) { try { setPage(d.page); } catch (e) {} }
-          flashExpand();
+          try { if (typeof isPinned !== 'undefined' && !isPinned && typeof togglePin === 'function') togglePin(); } catch (e) {}
           break;
         case 'unpin':
           try { if (typeof isPinned !== 'undefined' && isPinned && typeof togglePin === 'function') togglePin(); } catch (e) { /* not ready */ }
