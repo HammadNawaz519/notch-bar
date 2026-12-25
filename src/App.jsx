@@ -115,40 +115,6 @@ function Numbered() {
 }
 
 /* ============================================================
-   04 — PRODUCT PAGES (chips switch the live notch's page)
-   ============================================================ */
-function Pages() {
-  const c = COPY.chapters;
-  const [on, setOn] = useState(0);
-  const PAGE_TABS = PAGES.slice(0, 10);
-  return (
-    <section className="sec" id="pages" data-story="idle">
-      <div className="container">
-        <div className="sec-head">
-          <Eyebrow>{c.label}</Eyebrow>
-          <h2>{c.h}</h2>
-          <p className="lead">{c.lead}</p>
-        </div>
-        <div className="chips-row reveal">
-          {PAGE_TABS.map((p, i) => (
-            <button
-              key={p.k}
-              className={`chip ${i === on ? 'on' : ''}`}
-              onClick={() => { setOn(i); open(p.k); }}
-            >
-              <span className="chip-ic">{p.icon}</span>{p.l}
-            </button>
-          ))}
-        </div>
-        <p className="chips-cap">
-          {PAGE_TABS[on] ? `${PAGE_TABS[on].d} — the pill above is showing it now. Hover it, then roll the wheel to flip through the rest.` : ''}
-        </p>
-      </div>
-    </section>
-  );
-}
-
-/* ============================================================
    05 — MATERIAL: PLAIN BLACK vs LIQUID GLASS (live toggle)
    ============================================================ */
 function Compare() {
@@ -535,7 +501,6 @@ export default function App() {
       <main>
         <Hero />
         <Numbered />
-        <Pages />
         <Compare />
         <Dots />
         <Position />
