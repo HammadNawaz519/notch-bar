@@ -229,6 +229,36 @@ h1, h2{ font-weight: 400; letter-spacing: -0.035em; color: var(--ink); text-wrap
 }
 @media (max-width: 640px){ .numrow .no{ display: none; } .numrow{ grid-template-columns: 1fr; } }
 
+/* ---------- chapters / pages showcase (05) ---------- */
+.chips-row{ display: flex; gap: var(--s3); flex-wrap: wrap; margin-bottom: var(--s8); }
+.chapters .stage{ position: relative; }
+.chapters .frame{
+  position: relative; width: min(920px, 100%); aspect-ratio: 16 / 10;
+  margin: 0 auto; border-radius: 18px; overflow: hidden;
+  border: 1px solid var(--line); background: #101322;
+  box-shadow: 0 24px 40px rgba(17,17,17,0.12);
+}
+.chapters .cap{
+  position: absolute; z-index: 5; left: 18px; bottom: 44px;
+  background: rgba(8,9,14,0.55); backdrop-filter: blur(6px);
+  border-radius: 4px; padding: 6px 10px;
+  font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: #fff;
+}
+.pg{
+  position: absolute; inset: 0;
+  opacity: 0; transform: translateY(12px);
+  transition: opacity 340ms var(--ease), transform 340ms var(--ease);
+  pointer-events: none;
+}
+.pg.on{ opacity: 1; transform: none; pointer-events: auto; }
+.pg .nb-static{ position: absolute; top: 10px; left: 50%; transform: translateX(-50%) scale(0.82); transform-origin: top center; }
+.pg figcaption{
+  position: absolute; left: 22px; bottom: 46px; max-width: 46%;
+  color: #fff; z-index: 4;
+}
+.pg figcaption h3{ font-size: 20px; font-weight: 600; letter-spacing: -0.01em; }
+.pg figcaption p{ font-size: 13px; color: rgba(255,255,255,0.66); margin-top: 4px; line-height: 1.5; }
+
 /* ---------- compare (06) ---------- */
 .compare .wipe{
   position: relative; width: min(920px, 100%); aspect-ratio: 16 / 10;
@@ -550,6 +580,10 @@ h1, h2{ font-weight: 400; letter-spacing: -0.035em; color: var(--ink); text-wrap
 .legend li:hover{ background: var(--surface-2); }
 
 /* real island overlay (fixed iframe running the actual app UI) */
+
+/* chips with page icons */
+.chip-ic{ display: inline-block; width: 18px; text-align: center; opacity: .7; margin-right: 4px; font-size: 12px; }
+.chips-cap{ margin: 18px 0 0; font-size: 14px; color: var(--ink-2); max-width: 62ch; }
 
 /* phone section: two-column text + demo panel */
 .phone-duo{ display: grid; grid-template-columns: 1.2fr .8fr; gap: var(--s7); align-items: start; }
